@@ -1,75 +1,126 @@
 ---
-title: 'Meu Homelab em 2026: produtividade, self-hosting e simplificação da infraestrutura'
-description: 'A evolução do meu Homelab para o computador principal com Zorin OS, Second Brain e Komga, com persistência local e foco em privacidade.'
+title: 'Meu Homelab em 2026: produtividade, privacidade e evolução da infraestrutura'
+description: 'Meu estudo de caso de self-hosting com Zorin OS, Second Brain, Komga e Jellyfin: desenvolvimento, persistência, integração de APIs e aprendizados de segurança.'
 pubDate: 'Jul 22 2026'
 updatedDate: 'Dec 18 2026'
 heroImage: '../../assets/homelab.png'
 ---
 
-Um Homelab é um ambiente pessoal para aprender, experimentar e hospedar aplicações. Para mim, ele conecta o aprendizado de Linux, infraestrutura e desenvolvimento a necessidades reais: organizar informações, consultar minha biblioteca e manter autonomia sobre os dados.
+Meu Homelab começou como um laboratório para aprender infraestrutura e se tornou parte da minha rotina. Nele, conecto administração de sistemas, desenvolvimento de software e organização pessoal a necessidades concretas: reunir informações, cuidar das minhas bibliotecas digitais e manter autonomia sobre meus dados.
 
-## A evolução da infraestrutura
+Hoje, considero esse ambiente um estudo de caso em evolução. Este artigo documenta a infraestrutura pessoal que mantenho, as decisões que tomei e os pontos que ainda preciso melhorar. O código e as configurações dos serviços permanecem privados.
 
-O notebook dedicado da configuração anterior foi descontinuado. Agora concentro os serviços no meu computador principal, com Zorin OS. Pi-hole, WireGuard e Nextcloud deixaram de fazer parte dessa estrutura.
+## De um computador dedicado ao meu computador principal
 
-O objetivo passou a ser manter soluções úteis no cotidiano. Essa simplificação também traz uma escolha prática: a disponibilidade dos serviços acompanha o funcionamento do computador que uso diariamente.
+Na primeira fase, utilizei um computador dedicado para experimentar vários serviços, incluindo Pi-hole, WireGuard e Nextcloud. Essa estrutura foi descontinuada.
 
-## Hardware e sistema operacional
+Passei a concentrar os serviços atuais no meu computador principal com Zorin OS. A mudança simplificou a manutenção e me ajudou a priorizar aplicações que utilizo no cotidiano. Também tornou explícita uma limitação: quando desligo ou reinicio o computador, a disponibilidade do Homelab acompanha essa decisão.
 
-A verificação de dezembro de 2026 identificou:
+## Hardware, sistema operacional e armazenamento
 
-- Zorin OS 18.2, da família Ubuntu;
+O levantamento de dezembro de 2026 confirmou a seguinte base:
+
+- Zorin OS 18.2;
 - AMD Ryzen 5 4600G, com 6 núcleos e 12 threads;
-- aproximadamente 16 GB de RAM;
+- aproximadamente 16 GB de memória RAM;
 - armazenamento NVMe de aproximadamente 477 GiB para o sistema;
-- disco de dados de aproximadamente 932 GiB, formatado em ext4.
+- disco de dados de aproximadamente 932 GiB, em ext4.
 
-As capacidades acima são as reportadas pelo sistema. Identificadores dos discos e endereços da rede foram omitidos.
+Essas capacidades são as reportadas pelo sistema. Mantenho os identificadores dos dispositivos, os caminhos particulares e os endereços da rede fora desta documentação.
 
-## Second Brain
+Uso Docker Desktop e Docker Compose para declarar os serviços, suas dependências, redes e persistência. Essa organização facilita entender onde ficam os dados e quais componentes precisam estar disponíveis antes de iniciar uma aplicação.
 
-O Second Brain é uma aplicação que desenvolvi para reunir organização pessoal e informação em um dashboard local. A base atual utiliza Node.js 22, TypeScript, React, Vite, Tailwind e PostgreSQL. O banco usa uma imagem com pgvector; isso, isoladamente, não significa que a busca semântica esteja ativa.
+## Second Brain: desenvolvimento aplicado à minha produtividade
 
-A aplicação e o PostgreSQL estavam saudáveis no momento da auditoria. O código implementa dashboard administrativo, histórico de relatórios, API de recebimento de relatórios e um modo de exibição contínua em `/display`.
+O Second Brain é a aplicação que desenvolvi para reunir informações e organização pessoal em um dashboard local. É a parte do Homelab em que mais trabalho desenvolvimento de software, modelagem de dados e integração de APIs.
 
-As integrações implementadas incluem Gmail e Google Calendar em modo de leitura, clima com Open-Meteo e cotações com AwesomeAPI. Há importação de notificações de tarefas do ChatGPT recebidas por e-mail. Isso depende do conteúdo disponível na notificação e não garante recuperar o relatório completo. A existência dessas integrações no código não comprova que todas tenham sincronizado com sucesso nesta auditoria.
+A aplicação utiliza Node.js, TypeScript e PostgreSQL no backend, com React, Vite e Tailwind na interface. A imagem do banco inclui pgvector, mas a presença dessa extensão não significa que a busca semântica esteja ativa na arquitetura atual.
 
-O modo de exibição foi projetado para mostrar resumos, como horários ocupados e contagens, sem apresentar o conteúdo completo das mensagens. Ainda assim, deve ser tratado como uma página acessível aos dispositivos que alcançam o serviço. A área administrativa exige autenticação; o projeto documenta sessões HttpOnly e SameSite, proteção da API por chave e sanitização de Markdown.
+### Dashboard, relatórios e automações
 
-O Compose separa a rede interna do banco da rede de serviços e não publica uma porta do PostgreSQL no host. Os dados do banco ficam em volume Docker; o arquivo pessoal usa uma montagem separada. Uma etapa de pré-verificação impede a inicialização quando o armazenamento esperado não está disponível.
+O código implementa um painel administrativo, histórico de relatórios, recebimento de relatórios por API e um modo de exibição contínua. A interface centraliza informações que, de outra forma, ficariam dispersas entre diferentes ferramentas.
 
-Existem scripts para backup criptografado do PostgreSQL e teste de restauração em ambiente temporário. A auditoria desta atualização não executou uma restauração nem confirmou um agendamento recorrente desses scripts. Worker, Telegram e Ollama pertencem a etapas anteriores do projeto e não estão ativos no Compose atual.
+As integrações existentes incluem Gmail e Google Calendar com escopos de leitura, previsão do tempo via Open-Meteo e cotações via AwesomeAPI. Também implementei a importação de notificações de tarefas do ChatGPT recebidas por e-mail. Essa automação depende do conteúdo disponível na mensagem: uma notificação incompleta não permite garantir a recuperação do relatório integral.
 
-O ganho de produtividade está em reduzir a dispersão entre fontes. Os próximos passos são validar as integrações em uso, revisar o acesso ao painel e comprovar periodicamente a recuperação dos dados.
+O backend atualiza caches em intervalos definidos e a interface consulta esses resultados periodicamente. Quando uma fonte falha, o sistema preserva o último resultado e sinaliza desatualização. Isso me permite tratar falhas de integração sem apresentar informação inventada como atual.
 
-## Komga
+A existência dessas funcionalidades no código é verificável. Já a sincronização bem-sucedida de todas as contas externas não foi confirmada nesta revisão. No momento da verificação, a aplicação e o PostgreSQL estavam ativos e saudáveis.
 
-O Komga organiza minha biblioteca pessoal de livros, mangás e quadrinhos. Na auditoria, o container estava ativo com a versão 1.30.3.
+![Tela de autenticação do Second Brain, sem sessão ou dados pessoais](/images/homelab-second-brain.webp)
 
-A configuração atual separa os dados da aplicação, graváveis, das bibliotecas montadas somente para leitura. O container executa com usuário sem privilégios de administrador, remove capabilities e impede a aquisição de novos privilégios. Sua porta publicada pelo Docker fica em loopback; o acesso por outros dispositivos passa por um intermediário Node no host. Esse serviço verifica a origem da conexão e os cabeçalhos de host e origem, separa acessos de visitante e administrador e filtra rotas. A revisão do código confirma esses mecanismos, mas não substitui testes completos de bloqueio e das permissões das contas.
+*Captura real da tela de entrada, em sessão sem autenticação. Não inclui e-mails, calendário ou relatórios pessoais.*
 
-## Jellyfin
+### Dados e privacidade
 
-O Jellyfin faz parte do projeto de biblioteca multimídia pessoal e permite organizar e reproduzir conteúdos sob meu controle. A configuração disponível utiliza bibliotecas somente para leitura e diretórios separados para configuração e cache.
+A área administrativa exige autenticação. O projeto utiliza sessões com atributos HttpOnly e SameSite, chave para recebimento de relatórios pela API e sanitização de Markdown na interface.
 
-É importante registrar o estado observado: o container configurado com a imagem `jellyfin/jellyfin:12.3` estava parado na verificação de dezembro. Portanto, esta atualização não o apresenta como serviço operacional. A imagem configurada também não substitui a confirmação da versão de uma aplicação em execução. Restabelecer e verificar sua operação é um próximo passo, sem alterar as bibliotecas originais.
+O modo de exibição contínua apresenta resumos reduzidos, como horários ocupados e contagens. Ele é acessível sem autenticação aos dispositivos que alcançam o serviço; por isso, considero o controle de acesso à rede parte importante da sua utilização.
 
-## Arquitetura atual
+O PostgreSQL fica em uma rede Docker interna, sem porta publicada no host. O banco persiste em volume próprio, enquanto o arquivo pessoal utiliza uma montagem separada. Uma pré-verificação de armazenamento condiciona a inicialização à disponibilidade do local esperado.
 
-O diagrama distingue os serviços ativos da configuração preservada do Jellyfin. Não representa regras de firewall ou acessibilidade externa que não tenham sido comprovadas.
+Worker, Telegram e Ollama pertencem a fases anteriores e não estão ativos no Compose atual. Validar as integrações em uso e comprovar periodicamente a recuperação dos dados fazem parte dos próximos passos.
 
-![Arquitetura do Homelab em dezembro de 2026](/images/homelab-2026.svg)
+## Komga: minha biblioteca digital pessoal
 
-Clientes locais acessam o Second Brain pelo host e os serviços de mídia por um proxy HTTP Node executado como serviço de usuário do systemd. Esse proxy está ativo mesmo com o upstream Jellyfin parado. No Docker Desktop, o Second Brain se conecta ao PostgreSQL pela rede interna; os arquivos persistem em volume e montagem de armazenamento. As integrações externas do dashboard dependem de credenciais privadas. O Komga mantém configuração persistente e lê a biblioteca sem permissão de escrita.
+Utilizo o Komga para organizar e consultar livros, mangás e quadrinhos. Trata-se de uma aplicação de terceiros; minha contribuição está na integração com o ambiente local, configuração da persistência, permissões e manutenção.
 
-## Segurança e privacidade
+Separo os dados graváveis de configuração da biblioteca de arquivos, montada somente para leitura. Dessa forma, a aplicação pode manter seu catálogo sem receber permissão para modificar os arquivos originais da biblioteca.
 
-Credenciais reais, tokens OAuth, bancos, backups e bibliotecas pessoais não pertencem aos repositórios de reprodução. Os exemplos devem usar caminhos genéricos e variáveis de ambiente, sem identificar a rede doméstica.
+O container estava ativo na revisão. Ele executa com usuário sem privilégios administrativos, capabilities removidas e proteção contra aquisição de novos privilégios. O acesso pela rede local passa por um intermediário no host, separado da publicação Docker em loopback.
 
-As medidas verificadas no Compose incluem separação da rede do banco, persistência explícita e bibliotecas de mídia somente para leitura. No Second Brain, a autenticação e o tratamento de relatórios fazem parte da aplicação. Isso não equivale a uma certificação de segurança: firewall, exposição externa, permissões efetivas e restauração continuam exigindo validação específica.
+![Tela de autenticação do Komga sem usuário conectado ou biblioteca visível](/images/homelab-komga.webp)
+
+*Captura real sem autenticação, preservando a privacidade do catálogo e dos usuários.*
+
+## Jellyfin: autonomia sobre minha biblioteca multimídia
+
+O Jellyfin é o componente escolhido para organizar minha biblioteca multimídia e permitir reprodução por diferentes dispositivos clientes. Também é uma aplicação de terceiros, integrada e administrada por mim.
+
+A configuração preservada separa configuração, cache e bibliotecas de mídia. Os arquivos de mídia são montados somente para leitura, mantendo os originais fora do alcance de escrita da aplicação.
+
+Há uma distinção importante entre a arquitetura planejada e o estado observado: o container pessoal do Jellyfin estava parado nesta revisão. Portanto, não apresento sua reprodução ou disponibilidade como validadas. Retomar sua operação exige uma atividade própria de diagnóstico. Não reiniciei o serviço para produzir este artigo e não incluo uma captura que sugira funcionamento atual.
+
+## Arquitetura e operação
+
+![Arquitetura real do Homelab, com serviços ativos, persistência e Jellyfin parado](/images/homelab-2026.svg)
+
+O Second Brain utiliza sua aplicação e o PostgreSQL no Docker Desktop. Os serviços de mídia são acessados por uma camada HTTP em Node.js no host, gerenciada como serviço de usuário do systemd. Essa camada permanece ativa mesmo quando o Jellyfin está parado.
+
+O intermediário verifica a origem da conexão e os cabeçalhos de host e origem, distingue acessos de visitante e administrador e filtra rotas. Esses mecanismos estão presentes no código; isso não substitui uma validação completa de permissões, firewall e possíveis caminhos de acesso.
+
+A persistência fica separada do ciclo de vida dos containers: volume para o banco, diretórios de configuração das aplicações e armazenamento das bibliotecas. Excluir ou recriar um container não deve ser confundido com autorização para remover seus dados persistentes.
+
+### Monitoramento e recuperação
+
+Acompanho o estado dos containers e os health checks existentes do Second Brain e do PostgreSQL. O dashboard também registra falhas e desatualização das fontes. Não descrevo essa combinação como uma plataforma completa de observabilidade.
+
+O Second Brain possui scripts para backup criptografado do PostgreSQL e teste de restauração em ambiente temporário. Nesta revisão, não executei uma restauração nem confirmei um agendamento recorrente. A existência dos scripts não comprova que a recuperação esteja garantida. Testar essa recuperação é uma prioridade operacional.
+
+## Segurança como trabalho contínuo
+
+Minha abordagem combina controle de acesso, separação de redes, persistência explícita, bibliotecas somente para leitura e proteção das credenciais. Os arquivos locais de ambiente dos três projetos têm permissões restritas ao proprietário.
+
+Também utilizo auditoria de dependências e detecção de segredos como apoio à revisão manual. Uma ferramenta não cobre todos os riscos: uma configuração pode não conter uma senha e ainda assim revelar informações pessoais. Por isso, revisei separadamente o conteúdo, as imagens e o diagrama deste artigo.
+
+A revisão identificou dependências que exigem tratamento posterior. Os detalhes e o plano de remediação ficam em relatório privado. Não apliquei atualizações ao ambiente pessoal durante esta atividade e não considero o ambiente livre de vulnerabilidades.
 
 ## Aprendizados e próximos passos
 
-A evolução do Homelab reforçou a importância de observar o ambiente em funcionamento, distinguir configuração de disponibilidade e tratar persistência e recuperação como partes do projeto.
+Manter esse Homelab me permite exercitar Linux e administração de sistemas, Docker e redes, desenvolvimento de software, integração de APIs, bancos de dados e automação. Ao relacionar auditoria, privacidade e manutenção ao desenvolvimento, também aprofundo práticas de segurança e DevSecOps.
 
-Os próximos passos são validar o acesso dos dispositivos clientes, revisar a proteção das portas no host, testar restaurações e recuperar a operação do Jellyfin. Novas funcionalidades só fazem sentido quando os serviços existentes são úteis, compreensíveis e sustentáveis no dia a dia.
+Aprendi a distinguir código implementado de integração validada, container ativo de serviço utilizável e backup disponível de recuperação comprovada. Essas diferenças ajudam a tomar decisões com base no funcionamento real do ambiente.
+
+Meus próximos passos são revisar as dependências em uma atividade separada, testar restaurações, validar o acesso pelos dispositivos clientes e diagnosticar o Jellyfin. O Homelab continua sendo uma infraestrutura pessoal e privada, além de um espaço de aprendizado contínuo e experimentação tecnológica.
+
+<style>
+@media (max-width: 600px) {
+  article:has(img[src="/images/homelab-2026.svg"]) .title h1 {
+    font-size: 2rem;
+    line-height: 1.15;
+  }
+  article:has(img[src="/images/homelab-2026.svg"]) .prose h2 {
+    font-size: 1.6rem;
+    line-height: 1.25;
+  }
+}
+</style>
