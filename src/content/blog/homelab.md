@@ -1,162 +1,75 @@
 ---
-title: 'Construindo meu Homelab: o melhor laboratório de tecnologia que já tive'
-description: 'Como transformei um notebook antigo em um ambiente self-hosted com Docker, WireGuard, Nextcloud, Jellyfin, Pi-hole e IA local para estudar infraestrutura, segurança e DevOps.'
+title: 'Meu Homelab em 2026: produtividade, self-hosting e simplificação da infraestrutura'
+description: 'A evolução do meu Homelab para o computador principal com Zorin OS, Second Brain e Komga, com persistência local e foco em privacidade.'
 pubDate: 'Jul 22 2026'
+updatedDate: 'Dec 18 2026'
 heroImage: '../../assets/homelab.png'
 ---
 
-Quando comecei minha carreira em TI, sempre ouvi que a melhor forma de aprender era colocando a mão na massa. Depois de muitos anos trabalhando com suporte, implantação de sistemas e Identity and Access Management (IAM), decidi montar algo que me permitisse testar tecnologias sem depender de ambientes corporativos.
+Um Homelab é um ambiente pessoal para aprender, experimentar e hospedar aplicações. Para mim, ele conecta o aprendizado de Linux, infraestrutura e desenvolvimento a necessidades reais: organizar informações, consultar minha biblioteca e manter autonomia sobre os dados.
 
-Foi assim que nasceu meu **Homelab**.
+## A evolução da infraestrutura
 
-Mais do que um simples servidor dentro de casa, ele se tornou meu ambiente de estudos, laboratório de testes e plataforma para experimentar novas soluções antes de utilizá-las em projetos profissionais.
+O notebook dedicado da configuração anterior foi descontinuado. Agora concentro os serviços no meu computador principal, com Zorin OS. Pi-hole, WireGuard e Nextcloud deixaram de fazer parte dessa estrutura.
 
-## O que é um Homelab?
+O objetivo passou a ser manter soluções úteis no cotidiano. Essa simplificação também traz uma escolha prática: a disponibilidade dos serviços acompanha o funcionamento do computador que uso diariamente.
 
-Um Homelab é um ambiente de infraestrutura montado em casa para aprender, testar e hospedar serviços.
+## Hardware e sistema operacional
 
-Ele pode ser construído utilizando um computador antigo, um mini PC, um Raspberry Pi ou até mesmo um servidor dedicado. O objetivo não é possuir um equipamento extremamente poderoso, mas criar um ambiente onde seja possível experimentar tecnologias reais.
+A verificação de dezembro de 2026 identificou:
 
-No meu caso, reutilizei um notebook antigo que já não era utilizado no dia a dia. Mesmo sendo um equipamento bastante simples, ele ainda possui capacidade suficiente para hospedar diversos serviços simultaneamente.
+- Zorin OS 18.2, da família Ubuntu;
+- AMD Ryzen 5 4600G, com 6 núcleos e 12 threads;
+- aproximadamente 16 GB de RAM;
+- armazenamento NVMe de aproximadamente 477 GiB para o sistema;
+- disco de dados de aproximadamente 932 GiB, formatado em ext4.
 
-## Meu hardware
+As capacidades acima são as reportadas pelo sistema. Identificadores dos discos e endereços da rede foram omitidos.
 
-Meu servidor é um Notebook HP bem velho equipado com:
+## Second Brain
 
-- Intel Celeron N2830 (2 núcleos)
-- 4 GB de memória RAM
-- HD de 500 GB
-- Ubuntu Server 24.04 LTS
+O Second Brain é uma aplicação que desenvolvi para reunir organização pessoal e informação em um dashboard local. A base atual utiliza Node.js 22, TypeScript, React, Vite, Tailwind e PostgreSQL. O banco usa uma imagem com pgvector; isso, isoladamente, não significa que a busca semântica esteja ativa.
 
-É um hardware bastante modesto, mas mostrou que é possível aprender muito sem investir uma fortuna.
+A aplicação e o PostgreSQL estavam saudáveis no momento da auditoria. O código implementa dashboard administrativo, histórico de relatórios, API de recebimento de relatórios e um modo de exibição contínua em `/display`.
 
-## Toda a infraestrutura roda em Docker
+As integrações implementadas incluem Gmail e Google Calendar em modo de leitura, clima com Open-Meteo e cotações com AwesomeAPI. Há importação de notificações de tarefas do ChatGPT recebidas por e-mail. Isso depende do conteúdo disponível na notificação e não garante recuperar o relatório completo. A existência dessas integrações no código não comprova que todas tenham sincronizado com sucesso nesta auditoria.
 
-Desde o início defini que praticamente todos os serviços seriam executados em containers Docker.
+O modo de exibição foi projetado para mostrar resumos, como horários ocupados e contagens, sem apresentar o conteúdo completo das mensagens. Ainda assim, deve ser tratado como uma página acessível aos dispositivos que alcançam o serviço. A área administrativa exige autenticação; o projeto documenta sessões HttpOnly e SameSite, proteção da API por chave e sanitização de Markdown.
 
-Essa escolha trouxe diversas vantagens:
+O Compose separa a rede interna do banco da rede de serviços e não publica uma porta do PostgreSQL no host. Os dados do banco ficam em volume Docker; o arquivo pessoal usa uma montagem separada. Uma etapa de pré-verificação impede a inicialização quando o armazenamento esperado não está disponível.
 
-- isolamento entre aplicações;
-- facilidade para atualizar serviços;
-- backups simplificados;
-- maior organização dos projetos;
-- possibilidade de reconstruir todo o ambiente rapidamente utilizando apenas arquivos Docker Compose.
+Existem scripts para backup criptografado do PostgreSQL e teste de restauração em ambiente temporário. A auditoria desta atualização não executou uma restauração nem confirmou um agendamento recorrente desses scripts. Worker, Telegram e Ollama pertencem a etapas anteriores do projeto e não estão ativos no Compose atual.
 
-Hoje cada aplicação possui seu próprio diretório, contendo seu respectivo `docker-compose.yml`, facilitando bastante a manutenção.
+O ganho de produtividade está em reduzir a dispersão entre fontes. Os próximos passos são validar as integrações em uso, revisar o acesso ao painel e comprovar periodicamente a recuperação dos dados.
 
-## Os serviços que utilizo
+## Komga
 
-Atualmente meu Homelab possui alguns serviços que utilizo periodicamente.
+O Komga organiza minha biblioteca pessoal de livros, mangás e quadrinhos. Na auditoria, o container estava ativo com a versão 1.30.3.
 
-### 🔐 WireGuard
+A configuração atual separa os dados da aplicação, graváveis, das bibliotecas montadas somente para leitura. O container executa com usuário sem privilégios de administrador, remove capabilities e impede a aquisição de novos privilégios. Sua porta publicada pelo Docker fica em loopback; o acesso por outros dispositivos depende de mecanismos adicionais do host, cuja política completa ainda precisa ser validada.
 
-O primeiro serviço que configurei foi uma VPN utilizando WireGuard.
+## Jellyfin
 
-Agora consigo acessar minha rede doméstica de qualquer lugar com segurança, sem precisar expor aplicações diretamente para a internet.
+O Jellyfin faz parte do projeto de biblioteca multimídia pessoal e permite organizar e reproduzir conteúdos sob meu controle. A configuração disponível utiliza bibliotecas somente para leitura e diretórios separados para configuração e cache.
 
-Além disso, o WireGuard serviu como excelente oportunidade para aprender sobre:
+É importante registrar o estado observado: o container configurado com a imagem `jellyfin/jellyfin:12.3` estava parado na verificação de dezembro. Portanto, esta atualização não o apresenta como serviço operacional. A imagem configurada também não substitui a confirmação da versão de uma aplicação em execução. Restabelecer e verificar sua operação é um próximo passo, sem alterar as bibliotecas originais.
 
-- VPNs;
-- roteamento;
-- NAT;
-- DNS Dinâmico;
-- encaminhamento de portas no roteador.
+## Arquitetura atual
 
-## 🌐 Pi-hole
+O diagrama distingue os serviços ativos da configuração preservada do Jellyfin. Não representa regras de firewall ou acessibilidade externa que não tenham sido comprovadas.
 
-Em seguida configurei o Pi-hole.
+![Arquitetura do Homelab em dezembro de 2026](/images/homelab-2026.svg)
 
-Ele funciona como um servidor DNS para toda minha rede e bloqueia anúncios, rastreadores e diversos domínios maliciosos antes mesmo que eles sejam acessados pelos dispositivos.
+Clientes locais acessam os serviços por meio do host. No Docker Desktop, o Second Brain se conecta ao PostgreSQL pela rede interna; os arquivos persistem em volume e montagem de armazenamento. As integrações externas do dashboard dependem de credenciais privadas. O Komga mantém configuração persistente e lê a biblioteca sem permissão de escrita.
 
-Além da melhoria na privacidade, foi uma ótima forma de entender melhor como funciona a resolução de nomes na internet.
+## Segurança e privacidade
 
-## ☁️ Nextcloud
+Credenciais reais, tokens OAuth, bancos, backups e bibliotecas pessoais não pertencem aos repositórios de reprodução. Os exemplos devem usar caminhos genéricos e variáveis de ambiente, sem identificar a rede doméstica.
 
-Queria uma alternativa aos serviços tradicionais de armazenamento em nuvem.
+As medidas verificadas no Compose incluem separação da rede do banco, persistência explícita e bibliotecas de mídia somente para leitura. No Second Brain, a autenticação e o tratamento de relatórios fazem parte da aplicação. Isso não equivale a uma certificação de segurança: firewall, exposição externa, permissões efetivas e restauração continuam exigindo validação específica.
 
-Com o Nextcloud passei a ter meu próprio ambiente para:
+## Aprendizados e próximos passos
 
-- sincronização de arquivos;
-- compartilhamento de documentos;
-- calendário;
-- contatos;
-- produtividade pessoal.
+A evolução do Homelab reforçou a importância de observar o ambiente em funcionamento, distinguir configuração de disponibilidade e tratar persistência e recuperação como partes do projeto.
 
-Tudo hospedado no meu próprio servidor.
-
-## 🎬 Jellyfin
-
-Outro serviço indispensável foi o Jellyfin.
-
-Ele organiza automaticamente filmes, séries e músicas, criando uma biblioteca semelhante às plataformas de streaming.
-
-Durante sua configuração aprendi bastante sobre:
-
-- mapeamento de volumes no Docker;
-- permissões de arquivos no Linux;
-- organização de armazenamento.
-
-Curiosamente, um dos problemas que enfrentei foi causado por algo simples: eu havia configurado os caminhos das mídias pensando na minha máquina local, quando na verdade precisava utilizar os diretórios existentes dentro do servidor.
-
-Pequenos detalhes como esse acabam ensinando muito sobre como containers enxergam o sistema de arquivos.
-
-## 🤖 Open WebUI + IA Local
-
-Um dos projetos mais interessantes foi instalar uma interface para executar modelos de linguagem localmente.
-
-Embora meu hardware seja bastante limitado para modelos maiores, consegui experimentar LLMs leves utilizando Ollama e Open WebUI.
-
-Isso abriu portas para estudar:
-
-- Inteligência Artificial local;
-- privacidade de dados;
-- integração entre aplicações;
-- automações futuras.
-
-## O que aprendi durante esse projeto?
-
-Muito além de instalar aplicações, esse projeto acabou fortalecendo conhecimentos que utilizo diariamente no trabalho.
-
-Entre eles:
-
-- Docker e Docker Compose;
-- Linux Server;
-- SSH;
-- gerenciamento de usuários e permissões;
-- redes;
-- DNS;
-- VPN;
-- containers;
-- segurança;
-- troubleshooting.
-
-Também passei a enxergar melhor como diferentes tecnologias se conectam para formar uma infraestrutura completa.
-
-É aquele tipo de aprendizado que dificilmente acontece apenas assistindo vídeos ou lendo documentação.
-
-## Próximos passos
-
-Meu Homelab ainda está longe de ser considerado "pronto". Na verdade, acredito que ele nunca ficará.
-
-Os próximos projetos incluem:
-
-- Reverse Proxy com Nginx Proxy Manager;
-- HTTPS utilizando Let's Encrypt;
-- Autenticação centralizada (Keycloak ou Authentik);
-- Monitoramento com Grafana e Prometheus;
-- Backups automatizados;
-- Observabilidade;
-- CI/CD para aplicações pessoais;
-- Mais experimentos envolvendo IA local.
-
-## Vale a pena montar um Homelab?
-
-Na minha opinião, sim.
-
-Mesmo utilizando um hardware antigo, consegui criar um ambiente extremamente útil para estudar tecnologias modernas, testar aplicações e desenvolver habilidades que fazem diferença no mercado de trabalho.
-
-Se você trabalha com infraestrutura, segurança, DevOps, Cloud, desenvolvimento ou IAM, montar um Homelab talvez seja um dos investimentos com melhor custo-benefício que você pode fazer.
-
-No final, você não aprende apenas a instalar ferramentas. Aprende como elas realmente funcionam quando precisam conversar entre si.
-
-E essa experiência prática vale muito.
+Os próximos passos são validar o acesso dos dispositivos clientes, revisar a proteção das portas no host, testar restaurações e recuperar a operação do Jellyfin. Novas funcionalidades só fazem sentido quando os serviços existentes são úteis, compreensíveis e sustentáveis no dia a dia.
