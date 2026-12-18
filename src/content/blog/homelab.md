@@ -46,7 +46,7 @@ O ganho de produtividade está em reduzir a dispersão entre fontes. Os próximo
 
 O Komga organiza minha biblioteca pessoal de livros, mangás e quadrinhos. Na auditoria, o container estava ativo com a versão 1.30.3.
 
-A configuração atual separa os dados da aplicação, graváveis, das bibliotecas montadas somente para leitura. O container executa com usuário sem privilégios de administrador, remove capabilities e impede a aquisição de novos privilégios. Sua porta publicada pelo Docker fica em loopback; o acesso por outros dispositivos depende de mecanismos adicionais do host, cuja política completa ainda precisa ser validada.
+A configuração atual separa os dados da aplicação, graváveis, das bibliotecas montadas somente para leitura. O container executa com usuário sem privilégios de administrador, remove capabilities e impede a aquisição de novos privilégios. Sua porta publicada pelo Docker fica em loopback; o acesso por outros dispositivos passa por um intermediário Node no host. Esse serviço verifica a origem da conexão e os cabeçalhos de host e origem, separa acessos de visitante e administrador e filtra rotas. A revisão do código confirma esses mecanismos, mas não substitui testes completos de bloqueio e das permissões das contas.
 
 ## Jellyfin
 
@@ -60,7 +60,7 @@ O diagrama distingue os serviços ativos da configuração preservada do Jellyfi
 
 ![Arquitetura do Homelab em dezembro de 2026](/images/homelab-2026.svg)
 
-Clientes locais acessam os serviços por meio do host. No Docker Desktop, o Second Brain se conecta ao PostgreSQL pela rede interna; os arquivos persistem em volume e montagem de armazenamento. As integrações externas do dashboard dependem de credenciais privadas. O Komga mantém configuração persistente e lê a biblioteca sem permissão de escrita.
+Clientes locais acessam o Second Brain pelo host e os serviços de mídia por um proxy HTTP Node executado como serviço de usuário do systemd. Esse proxy está ativo mesmo com o upstream Jellyfin parado. No Docker Desktop, o Second Brain se conecta ao PostgreSQL pela rede interna; os arquivos persistem em volume e montagem de armazenamento. As integrações externas do dashboard dependem de credenciais privadas. O Komga mantém configuração persistente e lê a biblioteca sem permissão de escrita.
 
 ## Segurança e privacidade
 
